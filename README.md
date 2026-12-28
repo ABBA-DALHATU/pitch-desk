@@ -2,7 +2,7 @@
 
 A small Next.js site that helps a visitor find a place to play sport in Abuja. Its assistant is [AI Connect](https://github.com/tensorpass/aiconnect)'s side panel: each answer runs on the visitor's own AI account, and the model reads the venues through an MCP server the site serves at `/api/mcp`.
 
-The venues and their schedules are sample data, not real listings.
+It is live at https://pitch-desk-black.vercel.app. The venues and their schedules are sample data, not real listings.
 
 ![The page with the assistant's panel open](docs/panel.png)
 
@@ -47,7 +47,7 @@ The environment picks the store. With `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDI
 node scripts/measure.mjs http://localhost:3000/api/mcp 150 10
 ```
 
-It sends pings, 10 at once, stops sending after 50 seconds so the run fits in one window, and prints how many were answered and how many were refused. A request the network loses is counted as no answer.
+It sends pings, 10 at once, stops sending after 50 seconds, and prints how many were answered and how many were refused. A request the network loses is counted as no answer. The limit is 60 a minute, so a run that ends inside a minute should see 60 answered at most.
 
 On one local server, with the counts in memory, the limit holds. One request had been sent before the run, so 59 and 1 make the 60 of the limit:
 
@@ -58,27 +58,34 @@ On one local server, with the counts in memory, the limit holds. One request had
   refused by the memory store: 91
 ```
 
-On Vercel, with the counts in memory, it depends on how many copies of the function are running. These two runs were made on 28 December 2026 against the production deployment (Hobby plan, region iad1), from Abuja on a slow connection. With 10 requests at once the limit held:
+### On Vercel
 
-```
-150 requests to https://pitch-desk-black.vercel.app/api/mcp in 38.7 s, 10 at once
-  200: 56
-  429: 91
-  no answer: 3
-  refused by the memory store: 91
-```
+Every run below was made on 28 December 2026 against the production deployment (Hobby plan, region iad1, the Redis database in the same region), from Abuja on a slow connection, which is why a few requests get no answer and why the runs differ in size. Each run started more than a minute after the one before it.
 
-With 100 at once, all sent within 45 seconds, 266 requests were answered where the limit is 60:
+The same command, 40 at once and sending for 20 seconds, with the counts in memory and then in Redis:
 
-```
-345 requests to https://pitch-desk-black.vercel.app/api/mcp in 92.6 s, 100 at once
-  200: 266
-  429: 67
-  no answer: 12
-  refused by the memory store: 67
+```bash
+node scripts/measure.mjs https://pitch-desk-black.vercel.app/api/mcp 250 40 20
 ```
 
-So a visitor who sends requests one after another meets the limit, and one who sends many at once gets it several times over, once from each copy that answers. That second visitor is the one a limit is for.
+| Counts kept in | Sent | Run took | Answered | Refused | No answer |
+| --- | --- | --- | --- | --- | --- |
+| Memory | 106 | 41.3 s | 100 | 1 | 5 |
+| Memory | 141 | 30.8 s | 118 | 21 | 2 |
+| Redis | 152 | 30.8 s | 60 | 88 | 4 |
+
+With the counts in memory, 100 and 118 requests were answered inside one minute where the limit is 60. With the counts in Redis, exactly 60 were.
+
+A longer run, 100 at once and sending for 45 seconds. Over this connection it took more than a minute and a half to finish, so it crossed into a second minute and a limit that holds allows 120:
+
+| Counts kept in | Sent | Run took | Answered | Refused | No answer |
+| --- | --- | --- | --- | --- | --- |
+| Memory | 345 | 92.6 s | 266 | 67 | 12 |
+| Redis | 347 | 99.3 s | 120 | 216 | 11 |
+
+Memory is not always wrong. With 10 at once, Vercel answered from few enough copies that the limit held (150 sent in 38.7 s, 56 answered, 91 refused, 3 no answer). So a visitor who sends requests one after another meets the limit either way, and one who sends many at once gets it several times over from memory, once from each copy that answers. That second visitor is the one a limit is for.
+
+What these runs do not show: the cost of the extra call to Redis on each request was not measured, and nothing here was run on a paid plan or in more than one region.
 
 ## Licence
 
