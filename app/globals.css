@@ -1,0 +1,69 @@
+/* The page's own styles, on the --aic-* tokens of @tensorpass/aiconnect-react/styles.css, so the page and the panel
+   share their colours in light and dark. */
+
+body {
+  margin: 0;
+  background: var(--aic-ground);
+  color: var(--aic-ink);
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  display: grid;
+  gap: 24px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 20px 80px;
+}
+
+header {
+  display: grid;
+  gap: 12px;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 42px);
+  letter-spacing: -0.02em;
+}
+
+p {
+  margin: 0;
+  color: var(--aic-muted);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.venues {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.venues li {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--aic-border);
+  border-radius: 12px;
+}
+
+.venues .detail {
+  color: var(--aic-muted);
+  font-size: 14px;
+}
+
+footer p {
+  font-size: 14px;
+}
+
+footer a {
+  color: inherit;
+}
+
+/* The panel's button keeps its own width in the page's grid. */
+main > .aic-launcher {
+  justify-self: start;
+}
