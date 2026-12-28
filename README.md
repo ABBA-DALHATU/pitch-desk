@@ -47,7 +47,9 @@ The environment picks the store. With `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDI
 node scripts/measure.mjs http://localhost:3000/api/mcp 150 10
 ```
 
-It sends 150 pings, 10 at once, and prints how many were answered and how many were refused. On one local server, with the counts in memory:
+It sends pings, 10 at once, stops sending after 50 seconds so the run fits in one window, and prints how many were answered and how many were refused. A request the network loses is counted as no answer.
+
+On one local server, with the counts in memory, the limit holds. One request had been sent before the run, so 59 and 1 make the 60 of the limit:
 
 ```
 150 requests to http://localhost:3210/api/mcp in 0.6 s, 10 at once
@@ -56,7 +58,27 @@ It sends 150 pings, 10 at once, and prints how many were answered and how many w
   refused by the memory store: 91
 ```
 
-One request had been sent before the run, so 59 and 1 make the 60 of the limit.
+On Vercel, with the counts in memory, it depends on how many copies of the function are running. These two runs were made on 28 December 2026 against the production deployment (Hobby plan, region iad1), from Abuja on a slow connection. With 10 requests at once the limit held:
+
+```
+150 requests to https://pitch-desk-black.vercel.app/api/mcp in 38.7 s, 10 at once
+  200: 56
+  429: 91
+  no answer: 3
+  refused by the memory store: 91
+```
+
+With 100 at once, all sent within 45 seconds, 266 requests were answered where the limit is 60:
+
+```
+345 requests to https://pitch-desk-black.vercel.app/api/mcp in 92.6 s, 100 at once
+  200: 266
+  429: 67
+  no answer: 12
+  refused by the memory store: 67
+```
+
+So a visitor who sends requests one after another meets the limit, and one who sends many at once gets it several times over, once from each copy that answers. That second visitor is the one a limit is for.
 
 ## Licence
 
