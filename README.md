@@ -6,6 +6,29 @@ It is live at https://pitch-desk-black.vercel.app. The venues and their schedule
 
 ![The page with the assistant's panel open](docs/panel.png)
 
+## A question on the live site
+
+The live site passes a TensorPass site key in `NEXT_PUBLIC_TENSORPASS_SITE_KEY`, so a visitor with no AI account and no extension gets AI Connect's free answers, 3 in 24 hours. On 29 December 2026, in Edge without AI Wallet and without a sign in, I asked the first suggested question:
+
+![The assistant's answer to a question about a pitch in Jabi](docs/answer.png)
+
+The model called `search_venues` with `area: Jabi`, `sport: five-a-side football` and `maxPricePerHour: 30000`, and answered with the one venue that matches.
+
+For that first question the SDK's MCP client sent the route these requests. I read them with the SDK's own `McpToolSource` and a `fetch` that logs:
+
+| Request | Protocol revision | Status |
+|---|---|---|
+| `POST server/discover` | 2026-07-28 | 400 |
+| `POST initialize` | none yet | 200 |
+| `POST notifications/initialized` | 2025-11-25 | 202 |
+| `GET` | 2025-11-25 | 405 |
+| `POST tools/list` | 2025-11-25 | 200 |
+| `POST tools/call` | 2025-11-25 | 200 |
+
+The client asks first for the 2026-07-28 revision. This route's server speaks the 2025 revisions, so it refuses, and the client does the 2025 handshake. The `GET` asks for a stream this stateless server does not open. Both refusals are expected, and the browser's console shows them in red. AI Connect's issue [#1275](https://github.com/tensorpass/aiconnect/issues/1275) measured the same six requests on two other sites, and the maintainers keep the examples on the 1.x MCP SDK for now, so this route stays on it too.
+
+What it means for the limit here: a visitor's first question takes six of the 60 requests the limit allows in a minute.
+
 ## Run it
 
 ```bash
