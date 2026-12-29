@@ -2,7 +2,7 @@
 
 A small Next.js site that helps a visitor find a place to play sport in Abuja. Its assistant is [AI Connect](https://github.com/tensorpass/aiconnect)'s side panel: each answer runs on the visitor's own AI account, and the model reads the venues through an MCP server the site serves at `/api/mcp`.
 
-It is live at https://pitch-desk-black.vercel.app. The venues and their schedules are sample data, not real listings.
+It is live at https://pitch-desk-black.vercel.app. The venues and their schedules are sample data, not real listings. The idea comes from [Vantar](https://vantarsports.com), the venue booking platform I built and run.
 
 ![The page with the assistant's panel open](docs/panel.png)
 
